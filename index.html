@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;" />
+  <title>Pneumonia Detection System</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {"imports": {"three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"}}
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    window.THREE = THREE;
+    window.STLLoader = STLLoader;
+    window.OrbitControls = OrbitControls;
+  </script>
+</head>
+<body>
+  <div class="app">
+    <!-- Left Sidebar -->
+    <aside class="sidebar left">
+      <section class="sidebar-section">
+        <h2 class="sidebar-title">Actions</h2>
+        <button type="button" class="btn btn-primary btn-upload" id="btn-upload" title="Upload X-Ray">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Upload X-Ray
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-analyze" disabled title="Run ML analysis (placeholder)">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-9-9"/><polyline points="21 12 12 3 21 12"/></svg>
+          Analyze
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-reset" disabled title="Reset">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Reset
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-export" disabled title="Export Report">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export Report
+        </button>
+      </section>
+      <div class="sidebar-divider"></div>
+      <section class="sidebar-section">
+        <h2 class="sidebar-title">Visualization</h2>
+        <button type="button" class="btn btn-viz btn-viz-active" id="btn-2d" data-view="2d" title="2D View">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          2D View
+        </button>
+        <button type="button" class="btn btn-viz" id="btn-3d" data-view="3d" title="3D View (placeholder for future)">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          3D View
+        </button>
+      </section>
+      <footer class="sidebar-footer">
+        <svg class="footer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Pneumonia Detector v1.0
+      </footer>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <h1 class="main-title">Pneumonia Detection System</h1>
+      <p class="main-subtitle">Upload chest X-ray for automated bacterial/viral pneumonia classification</p>
+      <div class="main-upload-wrapper">
+        <div class="main-view-row">
+          <div class="upload-zone" id="upload-zone">
+            <input type="file" id="file-input" accept="image/*,.dicom" hidden />
+            <div class="upload-zone-content" id="upload-zone-content">
+              <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <p class="upload-text">Drop X-ray image here or click to upload</p>
+              <button type="button" class="link-button" id="browse-files">Browse files</button>
+            </div>
+            <div class="upload-preview" id="upload-preview" hidden>
+              <img id="preview-img" alt="X-ray preview" />
+              <div class="lung-overlay left" id="overlay-left" aria-hidden="true"></div>
+              <div class="lung-overlay right" id="overlay-right" aria-hidden="true"></div>
+            </div>
+            <!-- 3D view: STL respiratory model rendered here -->
+            <div class="view-3d-container" id="view-3d-container" hidden aria-label="3D respiratory model viewer"></div>
+          </div>
+          <div class="zoom-3d-bar-wrap" id="zoom-3d-buttons" hidden>
+            <label class="zoom-bar-label" for="zoom-slider">Zoom</label>
+            <input type="range" class="zoom-slider" id="zoom-slider" min="0" max="100" value="0" title="Drag to zoom in or out" />
+          </div>
+        </div>
+        <div class="lung-buttons" id="lung-buttons" hidden>
+          <button type="button" class="btn-lung btn-lung-left" id="btn-left-lung" title="Toggle left lung highlight">
+            Left Lung
+          </button>
+          <button type="button" class="btn-lung btn-lung-right" id="btn-right-lung" title="Toggle right lung highlight">
+            Right Lung
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right Sidebar -->
+    <aside class="sidebar right">
+      <section class="sidebar-section">
+        <h2 class="sidebar-title">Understanding the Results</h2>
+        <div class="result-block">
+          <span class="result-dot bacterial"></span>
+          <div>
+            <strong>Bacterial Pneumonia</strong>
+            <p>Characterized by focal lobar consolidation. X-rays typically show dense, homogeneous opacity in a specific lung region. Common pathogens include Streptococcus pneumoniae.</p>
+          </div>
+        </div>
+        <div class="result-block">
+          <span class="result-dot viral"></span>
+          <div>
+            <strong>Viral Pneumonia</strong>
+            <p>Presents with diffuse, bilateral interstitial infiltrates. X-rays show a more scattered, patchy pattern throughout both lungs. Often caused by influenza, RSV, or COVID-19.</p>
+          </div>
+        </div>
+        <h3 class="indicators-title">Key Indicators</h3>
+        <ul class="indicators-list">
+          <li>Consolidation patterns and distribution</li>
+          <li>Presence of air bronchograms</li>
+          <li>Pleural effusion indicators</li>
+          <li>Lung opacity patterns</li>
+        </ul>
+        <div class="clinical-note">
+          <svg class="clinical-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <p>This AI-assisted diagnosis should be used as a supplementary tool only. Always consult with qualified healthcare professionals for final diagnosis and treatment decisions.</p>
+        </div>
+      </section>
+      <button type="button" class="help-icon" id="btn-help" title="Help" aria-label="Help">?</button>
+    </aside>
+  </div>
+  <script src="renderer.js"></script>
+</body>
+</html>

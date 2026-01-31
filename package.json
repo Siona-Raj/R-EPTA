@@ -1,0 +1,16 @@
+{
+  "name": "pneumonia-detection-system",
+  "version": "1.0.0",
+  "description": "Pneumonia Detection System - Upload chest X-ray for automated bacterial/viral pneumonia classification",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron ."
+  },
+  "keywords": ["electron", "pneumonia", "x-ray", "medical"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^28.0.0"
+  }
+}
